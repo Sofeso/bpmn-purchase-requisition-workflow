@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                   xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                   xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                   id="Definitions_PurchaseRequisition"
+                   targetNamespace="http://example.com/bpmn/purchase-requisition">
+
+  <bpmn:collaboration id="Collaboration_PR">
+    <bpmn:participant id="Participant_PR" name="Purchase Requisition Approval" processRef="Process_PurchaseRequisition" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_PurchaseRequisition" name="Purchase Requisition Approval" isExecutable="true">
+
+    <bpmn:laneSet id="LaneSet_PR">
+      <bpmn:lane id="Lane_Requester" name="Requester">
+        <bpmn:flowNodeRef>StartEvent_Submitted</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CompleteForm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Rejected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_Fulfilled</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Manager" name="Manager">
+        <bpmn:flowNodeRef>Gateway_AmountCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ManagerApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EscalateManager</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ManagerDecision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Finance" name="Finance">
+        <bpmn:flowNodeRef>Task_FinanceApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_FinanceDecision</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Procurement" name="Procurement">
+        <bpmn:flowNodeRef>Task_CreatePO</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendPOToVendor</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="StartEvent_Submitted" name="Requisition Submitted">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:task id="Task_CompleteForm" name="Complete Requisition Form">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_AmountCheck" name="Amount &gt; $5,000?">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_LowValue</bpmn:outgoing>
+      <bpmn:outgoing>Flow_HighValue</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_ManagerApproval" name="Manager Approval">
+      <bpmn:incoming>Flow_LowValue</bpmn:incoming>
+      <bpmn:incoming>Flow_HighValue</bpmn:incoming>
+      <bpmn:incoming>Flow_EscalatedBack</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:boundaryEvent id="Timer_ManagerApproval" name="3 business days elapse" attachedToRef="Task_ManagerApproval" cancelActivity="false">
+      <bpmn:outgoing>Flow_ToEscalate</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_Manager">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">P3D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+
+    <bpmn:task id="Task_EscalateManager" name="Escalate to Senior Manager">
+      <bpmn:incoming>Flow_ToEscalate</bpmn:incoming>
+      <bpmn:outgoing>Flow_EscalatedBack</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_ManagerDecision" name="Approved?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_ManagerRejected</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ManagerApprovedLow</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ManagerApprovedHigh</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_FinanceApproval" name="Finance Approval">
+      <bpmn:incoming>Flow_ManagerApprovedHigh</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:exclusiveGateway id="Gateway_FinanceDecision" name="Approved?">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_FinanceRejected</bpmn:outgoing>
+      <bpmn:outgoing>Flow_FinanceApproved</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:task id="Task_CreatePO" name="Create Purchase Order">
+      <bpmn:incoming>Flow_ManagerApprovedLow</bpmn:incoming>
+      <bpmn:incoming>Flow_FinanceApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:task id="Task_SendPOToVendor" name="Send PO to Vendor">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:task>
+
+    <bpmn:endEvent id="EndEvent_Fulfilled" name="Requisition Fulfilled">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="EndEvent_Rejected" name="Requisition Rejected">
+      <bpmn:incoming>Flow_ManagerRejected</bpmn:incoming>
+      <bpmn:incoming>Flow_FinanceRejected</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_Submitted" targetRef="Task_CompleteForm" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_CompleteForm" targetRef="Gateway_AmountCheck" />
+    <bpmn:sequenceFlow id="Flow_LowValue" name="&#8804; $5,000" sourceRef="Gateway_AmountCheck" targetRef="Task_ManagerApproval" />
+    <bpmn:sequenceFlow id="Flow_HighValue" name="&gt; $5,000" sourceRef="Gateway_AmountCheck" targetRef="Task_ManagerApproval" />
+    <bpmn:sequenceFlow id="Flow_ToEscalate" sourceRef="Timer_ManagerApproval" targetRef="Task_EscalateManager" />
+    <bpmn:sequenceFlow id="Flow_EscalatedBack" sourceRef="Task_EscalateManager" targetRef="Task_ManagerApproval" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ManagerApproval" targetRef="Gateway_ManagerDecision" />
+    <bpmn:sequenceFlow id="Flow_ManagerRejected" name="No" sourceRef="Gateway_ManagerDecision" targetRef="EndEvent_Rejected" />
+    <bpmn:sequenceFlow id="Flow_ManagerApprovedLow" name="Yes, &#8804; $5,000" sourceRef="Gateway_ManagerDecision" targetRef="Task_CreatePO" />
+    <bpmn:sequenceFlow id="Flow_ManagerApprovedHigh" name="Yes, &gt; $5,000" sourceRef="Gateway_ManagerDecision" targetRef="Task_FinanceApproval" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_FinanceApproval" targetRef="Gateway_FinanceDecision" />
+    <bpmn:sequenceFlow id="Flow_FinanceRejected" name="No" sourceRef="Gateway_FinanceDecision" targetRef="EndEvent_Rejected" />
+    <bpmn:sequenceFlow id="Flow_FinanceApproved" name="Yes" sourceRef="Gateway_FinanceDecision" targetRef="Task_CreatePO" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_CreatePO" targetRef="Task_SendPOToVendor" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_SendPOToVendor" targetRef="EndEvent_Fulfilled" />
+
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_PR">
+
+      <bpmndi:BPMNShape id="Participant_PR_di" bpmnElement="Participant_PR" isHorizontal="true">
+        <dc:Bounds x="140" y="60" width="1150" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Requester_di" bpmnElement="Lane_Requester" isHorizontal="true">
+        <dc:Bounds x="170" y="60" width="1120" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Manager_di" bpmnElement="Lane_Manager" isHorizontal="true">
+        <dc:Bounds x="170" y="200" width="1120" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Finance_di" bpmnElement="Lane_Finance" isHorizontal="true">
+        <dc:Bounds x="170" y="400" width="1120" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Procurement_di" bpmnElement="Lane_Procurement" isHorizontal="true">
+        <dc:Bounds x="170" y="520" width="1120" height="140" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="StartEvent_Submitted_di" bpmnElement="StartEvent_Submitted">
+        <dc:Bounds x="220" y="112" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CompleteForm_di" bpmnElement="Task_CompleteForm">
+        <dc:Bounds x="310" y="90" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Fulfilled_di" bpmnElement="EndEvent_Fulfilled">
+        <dc:Bounds x="1180" y="112" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_Rejected_di" bpmnElement="EndEvent_Rejected">
+        <dc:Bounds x="700" y="112" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Gateway_AmountCheck_di" bpmnElement="Gateway_AmountCheck" isMarkerVisible="true">
+        <dc:Bounds x="465" y="215" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ManagerApproval_di" bpmnElement="Task_ManagerApproval">
+        <dc:Bounds x="570" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EscalateManager_di" bpmnElement="Task_EscalateManager">
+        <dc:Bounds x="570" y="320" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ManagerDecision_di" bpmnElement="Gateway_ManagerDecision" isMarkerVisible="true">
+        <dc:Bounds x="725" y="215" width="50" height="50" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_FinanceApproval_di" bpmnElement="Task_FinanceApproval">
+        <dc:Bounds x="830" y="420" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_FinanceDecision_di" bpmnElement="Gateway_FinanceDecision" isMarkerVisible="true">
+        <dc:Bounds x="985" y="435" width="50" height="50" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Task_CreatePO_di" bpmnElement="Task_CreatePO">
+        <dc:Bounds x="960" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SendPOToVendor_di" bpmnElement="Task_SendPOToVendor">
+        <dc:Bounds x="1110" y="540" width="100" height="80" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Timer_ManagerApproval_di" bpmnElement="Timer_ManagerApproval">
+        <dc:Bounds x="602" y="262" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="256" y="130" />
+        <di:waypoint x="310" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="410" y="130" />
+        <di:waypoint x="490" y="130" />
+        <di:waypoint x="490" y="215" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LowValue_di" bpmnElement="Flow_LowValue">
+        <di:waypoint x="515" y="240" />
+        <di:waypoint x="570" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_HighValue_di" bpmnElement="Flow_HighValue">
+        <di:waypoint x="490" y="265" />
+        <di:waypoint x="490" y="280" />
+        <di:waypoint x="570" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToEscalate_di" bpmnElement="Flow_ToEscalate">
+        <di:waypoint x="620" y="298" />
+        <di:waypoint x="620" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_EscalatedBack_di" bpmnElement="Flow_EscalatedBack">
+        <di:waypoint x="650" y="320" />
+        <di:waypoint x="650" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="670" y="240" />
+        <di:waypoint x="725" y="240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ManagerRejected_di" bpmnElement="Flow_ManagerRejected">
+        <di:waypoint x="750" y="215" />
+        <di:waypoint x="750" y="130" />
+        <di:waypoint x="736" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ManagerApprovedLow_di" bpmnElement="Flow_ManagerApprovedLow">
+        <di:waypoint x="750" y="265" />
+        <di:waypoint x="750" y="580" />
+        <di:waypoint x="960" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ManagerApprovedHigh_di" bpmnElement="Flow_ManagerApprovedHigh">
+        <di:waypoint x="750" y="265" />
+        <di:waypoint x="750" y="380" />
+        <di:waypoint x="880" y="380" />
+        <di:waypoint x="880" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="930" y="460" />
+        <di:waypoint x="985" y="460" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FinanceRejected_di" bpmnElement="Flow_FinanceRejected">
+        <di:waypoint x="1010" y="435" />
+        <di:waypoint x="1010" y="130" />
+        <di:waypoint x="736" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_FinanceApproved_di" bpmnElement="Flow_FinanceApproved">
+        <di:waypoint x="1010" y="485" />
+        <di:waypoint x="1010" y="580" />
+        <di:waypoint x="1060" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="1060" y="580" />
+        <di:waypoint x="1110" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <di:waypoint x="1198" y="540" />
+        <di:waypoint x="1198" y="148" />
+      </bpmndi:BPMNEdge>
+
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>
